@@ -143,9 +143,10 @@ const $=id=>document.getElementById(id);
 const KEY='kayan-hudoor-v1';
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 const def={mgrName:'الأستاذ عبدالرحمن فايز',mgrPhone:'',myName:'آدم المحنبي – المشرف الإرشادي',section:'بنين',auto:true,
-  schools:[{id:'durra',name:'مدارس درة الشرق العالمية',lat:'',lng:'',r:300},{id:'abaq',name:'مدارس عبق العلم العالمية',lat:'',lng:'',r:300}],log:[]};
+  schools:[{id:'durra',name:'مدارس درة الشرق العالمية',lat:'21.517001',lng:'39.179339',r:300},{id:'abaq',name:'مدارس عبق العلم العالمية',lat:'21.533293',lng:'39.188807',r:300}],log:[]};
 let S=Object.assign({},def,store.get()||{});
 const save=()=>store.set(S);
+S.schools.forEach(s=>{const d0=def.schools.find(x=>x.id===s.id);if(d0&&(s.lat===''||s.lng==='')){s.lat=d0.lat;s.lng=d0.lng}});
 let pos=null,here=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +272,7 @@ $('saveSet').addEventListener('click',()=>{
 });
 
 $('auto').checked=S.auto;setSec(S.section);renderSet();renderLog();
-if(!S.mgrPhone||S.schools.every(s=>s.lat===''))$('setDet').open=true;
+if(!S.mgrPhone)$('setDet').open=true;
 try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
 locate();
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
