@@ -121,6 +121,12 @@ footer b{color:var(--g)}
       <input type="tel" id="mgrPhone" inputmode="tel" placeholder="05xxxxxxxx">
       <label for="myName">اسمي وصفتي في الرسالة</label>
       <input type="text" id="myName">
+      <div class="school"><h3>تجربة الرسالة</h3>
+        <label for="myPhone">رقم جوالي أنا (للتجربة فقط)</label>
+        <input type="tel" id="myPhone" inputmode="tel" placeholder="05xxxxxxxx">
+        <div class="row" style="margin-top:10px"><a class="btn wa sm" id="testBtn" href="#" target="_blank" rel="noopener">أرسل رسالة تجريبية لجوالي</a></div>
+        <p class="note">تصلك نفس الرسالة التي ستصل للمدير العام، ولا تُسجَّل حضورًا.</p>
+      </div>
       <div id="schoolsSet"></div>
       <div class="row" style="margin-top:14px"><button class="btn main sm" id="saveSet" type="button">حفظ الإعدادات</button></div>
       <p class="note">كل البيانات محفوظة في هذا الجهاز فقط.</p>
@@ -212,6 +218,16 @@ function showSend(r){
 $('waLink').addEventListener('click',()=>{if(cur){cur.sent=true;save();renderLog()}});
 
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('تم النسخ'),()=>toast('لم يتم النسخ، حدّد النص وانسخه يدويًا'))}
+function testMsg(){
+  const d=new Date();const n=nearest();
+  const r={ts:d.getTime(),schoolName:n?n.s.name:'مدارس درة الشرق العالمية',section:S.section,lat:pos?pos.lat:21.5,lng:pos?pos.lng:39.2,m:n?n.m:0};
+  return '(رسالة تجريبية)\n\n'+buildMsg(r)}
+function nearest(){if(!pos)return null;let best=null;for(const s of S.schools){if(s.lat===''||s.lng==='')continue;const m=dist(pos.lat,pos.lng,+s.lat,+s.lng);if(!best||m<best.m)best={s,m}}return best}
+$('myPhone').addEventListener('input',e=>{S.myPhone=e.target.value.trim();save()});
+$('testBtn').addEventListener('click',e=>{const ph=phoneIntl($('myPhone').value);
+  if(!ph){e.preventDefault();toast('اكتب رقم جوالك أولًا');return}
+  S.myPhone=$('myPhone').value.trim();save();
+  e.currentTarget.href='https://wa.me/'+ph+'?text='+encodeURIComponent(testMsg())});
 $('copyMsg').addEventListener('click',()=>copy($('msgTxt').textContent));
 
 function renderLog(){
@@ -233,7 +249,7 @@ $('btnIn').addEventListener('click',()=>record('حضور',false));
 $('auto').addEventListener('change',e=>{S.auto=e.target.checked;save();if(S.auto)evaluate()});
 
 function renderSet(){
-  $('mgrName').value=S.mgrName;$('mgrPhone').value=S.mgrPhone;$('myName').value=S.myName;
+  $('mgrName').value=S.mgrName;$('myPhone').value=S.myPhone||'';$('mgrPhone').value=S.mgrPhone;$('myName').value=S.myName;
   $('schoolsSet').innerHTML=S.schools.map((s,i)=>'<div class="school"><h3>'+esc(s.name)+'</h3>'+
    '<label for="lk'+i+'">الصق رابط موقع المدرسة من خرائط قوقل أو الإحداثيات</label><input type="text" id="lk'+i+'" placeholder="مثال: 21.543210, 39.172340">'+
    '<div class="grid3"><div><label for="la'+i+'">خط العرض</label><input type="text" id="la'+i+'" value="'+esc(s.lat)+'" inputmode="decimal"></div>'+
