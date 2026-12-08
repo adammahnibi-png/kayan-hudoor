@@ -89,7 +89,7 @@ footer b{color:var(--g)}
     </div>
 
     <div class="switch">
-      <span><b>تسجيل تلقائي عند الوصول</b><br><span class="note" style="margin:0">يسجّل حضورك أول ما تدخل حدود المدرسة (والبرنامج مفتوح)</span></span>
+      <span><b>تسجيل تلقائي عند الوصول</b><br><span class="note" style="margin:0">يسجّل حضورك أول ما تدخل حدود المدرسة أو مقر الشركة (والبرنامج مفتوح)</span></span>
       <input type="checkbox" id="auto" checked aria-label="تسجيل تلقائي">
     </div>
   </section>
@@ -114,7 +114,7 @@ footer b{color:var(--g)}
 
   <section class="card">
     <details id="setDet">
-      <summary>الإعدادات (رقم المدير ومواقع المدارس)</summary>
+      <summary>الإعدادات (رقم المدير والمواقع)</summary>
       <label for="mgrName">اسم المدير العام</label>
       <input type="text" id="mgrName">
       <label for="mgrPhone">رقم واتساب المدير العام (مثال: 05xxxxxxxx)</label>
@@ -143,9 +143,10 @@ const $=id=>document.getElementById(id);
 const KEY='kayan-hudoor-v1';
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 const def={mgrName:'الأستاذ عبدالرحمن فايز',mgrPhone:'',myName:'آدم المحنبي – المشرف الإرشادي',section:'بنين',auto:true,
-  schools:[{id:'durra',name:'مدارس درة الشرق العالمية',lat:'21.517001',lng:'39.179339',r:300},{id:'abaq',name:'مدارس عبق العلم العالمية',lat:'21.533293',lng:'39.188807',r:300}],log:[]};
+  schools:[{id:'durra',name:'مدارس درة الشرق العالمية',lat:'21.517001',lng:'39.179339',r:300},{id:'abaq',name:'مدارس عبق العلم العالمية',lat:'21.533293',lng:'39.188807',r:300},{id:'hq',name:'مقر شركة كيان',lat:'',lng:'',r:150,hq:true}],log:[]};
 let S=Object.assign({},def,store.get()||{});
 const save=()=>store.set(S);
+def.schools.forEach(d0=>{if(!S.schools.some(s=>s.id===d0.id))S.schools.push(Object.assign({},d0))});
 S.schools.forEach(s=>{const d0=def.schools.find(x=>x.id===s.id);if(d0&&(s.lat===''||s.lng==='')){s.lat=d0.lat;s.lng=d0.lng}});
 let pos=null,here=null;
 
@@ -158,6 +159,7 @@ const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 
 function dist(a,b,c,d){const R=6371000,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b);
   const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const secTxt=r=>r.section?' (قسم '+r.section+')':'';
 const fDist=m=>m<1000?Math.round(m)+' متر':(m/1000).toFixed(1)+' كم';
 
 function tick(){const n=new Date();$('time').textContent=fTime(n);$('date').textContent=fGreg(n)+' — '+fHij(n)}
@@ -173,7 +175,7 @@ function evaluate(){
   let best=null;
   for(const s of ready){const m=dist(pos.lat,pos.lng,+s.lat,+s.lng);if(!best||m<best.m)best={s,m}}
   if(best.m<=best.s.r){here=best;setStatus('in','أنت الآن داخل '+best.s.name+' ('+fDist(best.m)+' من المركز)')}
-  else{here=null;setStatus('out','لست داخل أي مدرسة — الأقرب: '+best.s.name+' على بعد '+fDist(best.m))}
+  else{here=null;setStatus('out','لست داخل أي موقع — الأقرب: '+best.s.name+' على بعد '+fDist(best.m))}
   updBtns();
   if(here&&S.auto){const k=dayKey(new Date());
     if(!S.log.some(r=>r.day===k&&r.school===here.s.id&&r.type==='حضور'))record('حضور',true)}
@@ -192,17 +194,17 @@ function phoneIntl(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('00'))p=
 function buildMsg(r){
   const d=new Date(r.ts);
   return 'السلام عليكم ورحمة الله وبركاته\n'+S.mgrName+' حفظه الله\n\n'+
-   'أفيدكم بوصولي إلى '+r.schoolName+' (قسم '+r.section+')\n'+
+   'أفيدكم بوصولي إلى '+r.schoolName+secTxt(r)+'\n'+
    'الوقت: '+fTime(d)+'\nاليوم: '+fGreg(d)+'\nالموافق: '+fHij(d)+'\n'+
    'الموقع: https://maps.google.com/?q='+r.lat.toFixed(6)+','+r.lng.toFixed(6)+'\n'+
-   '(سُجّل تلقائيًا ببرنامج «إثبات حضور – كيان»، على بعد '+Math.round(r.m)+' م من المدرسة)\n\n'+S.myName;
+   '(سُجّل تلقائيًا ببرنامج «إثبات حضور – كيان»، على بعد '+Math.round(r.m)+' م من الموقع)\n\n'+S.myName;
 }
 
 function record(type,auto){
   if(!here||!pos)return;
   const ex=S.log.find(r=>r.day===dayKey(new Date())&&r.school===here.s.id);
   if(ex){showSend(ex);toast('حضورك اليوم مسجّل مسبقًا الساعة '+fTime(new Date(ex.ts)));return}
-  const r={ts:Date.now(),day:dayKey(new Date()),type,school:here.s.id,schoolName:here.s.name,section:S.section,lat:pos.lat,lng:pos.lng,m:here.m,acc:pos.acc,sent:false};
+  const r={ts:Date.now(),day:dayKey(new Date()),type,school:here.s.id,schoolName:here.s.name,section:here.s.hq?'':S.section,lat:pos.lat,lng:pos.lng,m:here.m,acc:pos.acc,sent:false};
   S.log.unshift(r);S.log=S.log.slice(0,400);save();renderLog();showSend(r);
   toast((auto?'تم التسجيل التلقائي: ':'تم تسجيل ')+type+' — '+fTime(new Date(r.ts)));
   try{if('Notification' in window&&Notification.permission==='granted')new Notification('إثبات حضور – كيان',{body:'تم تسجيل '+type+' في '+r.schoolName+'. اضغط «إرسال عبر واتساب».'})}catch(e){}
@@ -221,7 +223,7 @@ $('waLink').addEventListener('click',()=>{if(cur){cur.sent=true;save();renderLog
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('تم النسخ'),()=>toast('لم يتم النسخ، حدّد النص وانسخه يدويًا'))}
 function testMsg(){
   const d=new Date();const n=nearest();
-  const r={ts:d.getTime(),schoolName:n?n.s.name:'مدارس درة الشرق العالمية',section:S.section,lat:pos?pos.lat:21.5,lng:pos?pos.lng:39.2,m:n?n.m:0};
+  const r={ts:d.getTime(),schoolName:n?n.s.name:'مدارس درة الشرق العالمية',section:(n&&n.s.hq)?'':S.section,lat:pos?pos.lat:21.5,lng:pos?pos.lng:39.2,m:n?n.m:0};
   return '(رسالة تجريبية)\n\n'+buildMsg(r)}
 function nearest(){if(!pos)return null;let best=null;for(const s of S.schools){if(s.lat===''||s.lng==='')continue;const m=dist(pos.lat,pos.lng,+s.lat,+s.lng);if(!best||m<best.m)best={s,m}}return best}
 $('myPhone').addEventListener('input',e=>{S.myPhone=e.target.value.trim();save()});
@@ -233,15 +235,15 @@ $('copyMsg').addEventListener('click',()=>copy($('msgTxt').textContent));
 
 function renderLog(){
   if(!S.log.length){$('logWrap').innerHTML='<p class="note">لا توجد سجلات بعد. أول ما تصل إلى المدرسة يظهر حضورك هنا.</p>';return}
-  $('logWrap').innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>المدرسة</th><th>الوقت</th><th>التاريخ</th><th>واتساب</th></tr></thead><tbody>'+
-   S.log.slice(0,30).map((r,i)=>{const d=new Date(r.ts);return '<tr><td>'+esc(r.schoolName.replace('مدارس ','').replace(' العالمية',''))+' – '+esc(r.section)+'</td><td class="n">'+esc(fTime(d))+'</td><td class="n">'+esc(d.toLocaleDateString('en-GB'))+'</td><td><button class="btn alt sm" style="min-height:36px;padding:0 10px;font-size:13px" data-i="'+i+'" type="button">'+(r.sent?'أُرسلت ✓':'إرسال')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+  $('logWrap').innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>المكان</th><th>الوقت</th><th>التاريخ</th><th>واتساب</th></tr></thead><tbody>'+
+   S.log.slice(0,30).map((r,i)=>{const d=new Date(r.ts);return '<tr><td>'+esc(r.schoolName.replace('مدارس ','').replace(' العالمية',''))+(r.section?' – '+esc(r.section):'')+'</td><td class="n">'+esc(fTime(d))+'</td><td class="n">'+esc(d.toLocaleDateString('en-GB'))+'</td><td><button class="btn alt sm" style="min-height:36px;padding:0 10px;font-size:13px" data-i="'+i+'" type="button">'+(r.sent?'أُرسلت ✓':'إرسال')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
 }
 $('logWrap').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)showSend(S.log[+b.dataset.i])});
 
 $('copyWeek').addEventListener('click',()=>{
   const from=Date.now()-7*864e5;const rows=S.log.filter(r=>r.ts>=from).slice().reverse();
   if(!rows.length){toast('لا توجد سجلات في آخر 7 أيام');return}
-  copy('سجل حضور '+S.myName+' – آخر 7 أيام\n\n'+rows.map(r=>{const d=new Date(r.ts);return fGreg(d)+' | '+r.schoolName+' ('+r.section+') | '+fTime(d)}).join('\n'));
+  copy('سجل حضور '+S.myName+' – آخر 7 أيام\n\n'+rows.map(r=>{const d=new Date(r.ts);return fGreg(d)+' | '+r.schoolName+secTxt(r)+' | '+fTime(d)}).join('\n'));
 });
 
 function setSec(s){S.section=s;save();$('secB').classList.toggle('on',s==='بنين');$('secG').classList.toggle('on',s==='بنات')}
@@ -252,11 +254,11 @@ $('auto').addEventListener('change',e=>{S.auto=e.target.checked;save();if(S.auto
 function renderSet(){
   $('mgrName').value=S.mgrName;$('myPhone').value=S.myPhone||'';$('mgrPhone').value=S.mgrPhone;$('myName').value=S.myName;
   $('schoolsSet').innerHTML=S.schools.map((s,i)=>'<div class="school"><h3>'+esc(s.name)+'</h3>'+
-   '<label for="lk'+i+'">الصق رابط موقع المدرسة من خرائط قوقل أو الإحداثيات</label><input type="text" id="lk'+i+'" placeholder="مثال: 21.543210, 39.172340">'+
+   '<label for="lk'+i+'">الصق رابط الموقع من خرائط قوقل أو الإحداثيات</label><input type="text" id="lk'+i+'" placeholder="مثال: 21.543210, 39.172340">'+
    '<div class="grid3"><div><label for="la'+i+'">خط العرض</label><input type="text" id="la'+i+'" value="'+esc(s.lat)+'" inputmode="decimal"></div>'+
    '<div><label for="ln'+i+'">خط الطول</label><input type="text" id="ln'+i+'" value="'+esc(s.lng)+'" inputmode="decimal"></div>'+
-   '<div><label for="rr'+i+'">نطاق المدرسة (متر)</label><input type="number" id="rr'+i+'" value="'+esc(s.r)+'" min="50" max="2000"></div></div>'+
-   '<div class="row" style="margin-top:10px"><button class="btn alt sm" type="button" data-here="'+i+'">أنا الآن في هذه المدرسة: احفظ موقعي</button></div></div>').join('');
+   '<div><label for="rr'+i+'">النطاق (متر)</label><input type="number" id="rr'+i+'" value="'+esc(s.r)+'" min="50" max="2000"></div></div>'+
+   '<div class="row" style="margin-top:10px"><button class="btn alt sm" type="button" data-here="'+i+'">أنا الآن هنا: احفظ موقعي</button></div></div>').join('');
   S.schools.forEach((s,i)=>$('lk'+i).addEventListener('input',e=>{const c=parseCoords(e.target.value);if(c){$('la'+i).value=c[0];$('ln'+i).value=c[1];toast('تم استخراج الإحداثيات')}}));
 }
 function parseCoords(t){t=decodeURIComponent(t||'');
